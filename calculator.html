@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scientific Calculator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: linear-gradient(135deg, #e3f2fd, #f5f5f5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .calculator {
+            width: 380px;
+            background: #1f1f1f;
+            padding: 18px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+        }
+
+        #display {
+            width: 100%;
+            height: 70px;
+            text-align: right;
+            font-size: 32px;
+            padding: 0 12px;
+            margin-bottom: 12px;
+            border: none;
+            border-radius: 10px;
+            background: #111;
+            color: #fff;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .buttons.scientific {
+            margin-bottom: 8px;
+        }
+
+        button {
+            height: 54px;
+            font-size: 18px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            background: #2d2d2d;
+            color: white;
+            transition: background 0.15s ease;
+        }
+
+        button:hover {
+            background: #444;
+        }
+
+        .operator {
+            background: #ff9f0a;
+        }
+
+        .operator:hover {
+            background: #f7b94a;
+        }
+
+        .clear {
+            background: #a50d0d;
+        }
+
+        .clear:hover {
+            background: #d11313;
+        }
+
+        .zero {
+            grid-column: span 2;
+        }
+
+        .equal {
+            background: #2ecc71;
+        }
+
+        .equal:hover {
+            background: #32d67a;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <input type="text" id="display" value="0" readonly>
+
+        <div class="buttons scientific">
+            <button onclick="applyUnary('sin')">sin</button>
+            <button onclick="applyUnary('cos')">cos</button>
+            <button onclick="applyUnary('tan')">tan</button>
+            <button onclick="toggleAngleMode()" id="angleBtn">RAD</button>
+
+            <button onclick="applyUnary('ln')">ln</button>
+            <button onclick="applyUnary('log')">log</button>
+            <button onclick="applyUnary('sqrt')">√</button>
+            <button onclick="appendValue('^')">xʸ</button>
+        </div>
+
+        <div class="buttons">
+            <button onclick="clearDisplay()" class="clear">C</button>
+            <button onclick="deleteLast()">⌫</button>
+            <button onclick="appendValue('%')">%</button>
+            <button onclick="appendValue('/')" class="operator">÷</button>
+
+            <button onclick="appendValue('7')">7</button>
+            <button onclick="appendValue('8')">8</button>
+            <button onclick="appendValue('9')">9</button>
+            <button onclick="appendValue('*')" class="operator">×</button>
+
+            <button onclick="appendValue('4')">4</button>
+            <button onclick="appendValue('5')">5</button>
+            <button onclick="appendValue('6')">6</button>
+            <button onclick="appendValue('-')" class="operator">−</button>
+
+            <button onclick="appendValue('1')">1</button>
+            <button onclick="appendValue('2')">2</button>
+            <button onclick="appendValue('3')">3</button>
+            <button onclick="appendValue('+')" class="operator">+</button>
+
+            <button onclick="appendValue('0')" class="zero">0</button>
+            <button onclick="appendValue('.')">.</button>
+            <button onclick="calculate()" class="equal">=</button>
+        </div>
+    </div>
+
+    <script>
+        const display = document.getElementById('display');
+        const angleBtn = document.getElementById('angleBtn');
+        let lastKeyWasOperator = false;
+        let isDegree = false;
+
+        function updateDisplay(value) {
+            display.value = value;
+        }
+
+        function appendValue(value) {
+            const current = display.value;
+
+            if (current === '0' && value !== '.' && !['+', '-', '*', '/', '%', '^'].includes(value)) {
+                updateDisplay(value);
+            } else if (['+', '-', '*', '/', '%', '^'].includes(value) && ['+', '-', '*', '/', '%', '^'].includes(current.slice(-1))) {
+                updateDisplay(current.slice(0, -1) + value);
+            } else {
+                updateDisplay(current + value);
+            }
+
+            lastKeyWasOperator = ['+', '-', '*', '/', '%', '^'].includes(value);
+        }
+
+        function clearDisplay() {
+            updateDisplay('0');
+            lastKeyWasOperator = false;
+        }
+
+        function deleteLast() {
+            const current = display.value;
+            if (current.length <= 1) {
+                updateDisplay('0');
+            } else {
+                updateDisplay(current.slice(0, -1));
+            }
+        }
+
+        function formatResult(n) {
+            if (!isFinite(n)) return 'Error';
+            const str = n.toString();
+            if (str.length > 15) return n.toPrecision(12).replace(/\.0+$|(?:(\.[0-9]*?)0+)$/,'$1');
+            return str;
+        }
+
+        function applyUnary(op) {
+            try {
+                let cur = display.value;
+                // if expression contains operators, evaluate first
+                if (/[^0-9.\-]/.test(cur)) {
+                    calculate();
+                    cur = display.value;
+                }
+                let x = parseFloat(cur);
+                if (isNaN(x)) return;
+
+                if (['sin','cos','tan'].includes(op)) {
+                    const angle = isDegree ? x * Math.PI / 180 : x;
+                    let res = Math[op](angle);
+                    updateDisplay(formatResult(res));
+                    return;
+                }
+
+                switch (op) {
+                    case 'ln':
+                        updateDisplay(formatResult(Math.log(x)));
+                        break;
+                    case 'log':
+                        if (Math.log10) updateDisplay(formatResult(Math.log10(x)));
+                        else updateDisplay(formatResult(Math.log(x) / Math.LN10));
+                        break;
+                    case 'sqrt':
+                        updateDisplay(formatResult(Math.sqrt(x)));
+                        break;
+                    default:
+                        updateDisplay('Error');
+                }
+            } catch (e) {
+                updateDisplay('Error');
+            }
+        }
+
+        function toggleAngleMode() {
+            isDegree = !isDegree;
+            angleBtn.textContent = isDegree ? 'DEG' : 'RAD';
+        }
+
+        function calculate() {
+            try {
+                let expression = display.value.replace(/%/g, '/100');
+                expression = expression.replace(/÷/g, '/').replace(/×/g, '*').replace(/\^/g, '**');
+                const result = Function('return (' + expression + ')')();
+                updateDisplay(formatResult(result));
+            } catch (error) {
+                updateDisplay('Error');
+            }
+        }
+
+        document.addEventListener('keydown', function (event) {
+            const key = event.key;
+
+            if (/^[0-9]$/.test(key)) {
+                appendValue(key);
+            } else if (['+', '-', '*', '/', '%', '.', '^'].includes(key)) {
+                appendValue(key);
+            } else if (key === 'Enter' || key === '=') {
+                calculate();
+            } else if (key === 'Backspace') {
+                deleteLast();
+            } else if (key.toLowerCase() === 'c') {
+                clearDisplay();
+            }
+        });
+    </script>
+</body>
+</html>
